@@ -1,0 +1,50 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { fetchPosts, formatDate, type WpPost } from '../../lib/wp';
+
+export async function getStaticPaths() {
+  const { posts, source } = await fetchPosts();
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+    props: { post, source },
+  }));
+}
+
+interface Props {
+  post: WpPost;
+  source: 'wordpress' | 'demo';
+}
+
+const { post, source } = Astro.props;
+const plainTitle = post.titleHtml.replace(/<[^>]*>/g, '');
+---
+
+<Layout title={`${plainTitle} · farmer-wp-headless`}>
+  <a href="/" class="back-link">← 回到文章列表</a>
+
+  <article class="article-card">
+    {post.featuredImageUrl && (
+      <img
+        src={post.featuredImageUrl}
+        alt={post.featuredImageAlt}
+        class="post-cover"
+      />
+    )}
+
+    <div class="article-inner">
+      <div class="post-meta">
+        <time datetime={post.date}>{formatDate(post.date)}</time>
+        <span>·</span>
+        <span>{post.authorName}</span>
+        {post.categories.map((cat) => (
+          <span class="tag">{cat}</span>
+        ))}
+        {source === 'demo' && <span class="tag">示範資料</span>}
+      </div>
+
+      <h1 set:html={post.titleHtml} />
+
+      <div class="prose" set:html={post.contentHtml} />
+    </div>
+  </article>
+</Layout>

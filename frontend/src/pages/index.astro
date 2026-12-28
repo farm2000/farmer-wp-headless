@@ -1,0 +1,55 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { fetchPosts, formatDate } from '../lib/wp';
+
+const { posts, source, note } = await fetchPosts();
+---
+
+<Layout title="farmer-wp-headless · 文章列表">
+  <section class="hero">
+    <h1>最新文章</h1>
+    <p>前台由 Astro 渲染，內容來自 WordPress REST API。</p>
+  </section>
+
+  <div class:list={['status-banner', { live: source === 'wordpress' }]}>
+    {note}
+  </div>
+
+  {posts.length === 0 ? (
+    <div class="empty-state">
+      已連上 WordPress，但目前還沒有已發佈的文章。去後台發佈第一篇看看吧！
+    </div>
+  ) : (
+    <section class="post-list">
+      {posts.map((post) => (
+        <article class="post-card">
+          {post.featuredImageUrl && (
+            <a href={`/posts/${post.slug}`}>
+              <img
+                src={post.featuredImageUrl}
+                alt={post.featuredImageAlt}
+                class="post-cover"
+                loading="lazy"
+              />
+            </a>
+          )}
+          <div class="post-card-body">
+            <div class="post-meta">
+              <time datetime={post.date}>{formatDate(post.date)}</time>
+              <span>·</span>
+              <span>{post.authorName}</span>
+              {post.categories.map((cat) => (
+                <span class="tag">{cat}</span>
+              ))}
+            </div>
+            <h2 class="post-title">
+              <a href={`/posts/${post.slug}`} set:html={post.titleHtml} />
+            </h2>
+            <div class="post-excerpt" set:html={post.excerptHtml} />
+            <a href={`/posts/${post.slug}`} class="read-more">閱讀全文 →</a>
+          </div>
+        </article>
+      ))}
+    </section>
+  )}
+</Layout>
